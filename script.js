@@ -115,7 +115,7 @@ window.addEventListener('resize', () => {
 });
 
 
-// CODE FOR  backend
+// Contact form validation and EmailJS integration
 document.getElementById('contact-form').addEventListener('submit', async function (e) {
   e.preventDefault();
 
@@ -124,25 +124,35 @@ document.getElementById('contact-form').addEventListener('submit', async functio
   const email = form.email.value.trim();
   const message = form.message.value.trim();
 
-  // clear previous errors
+  // Clear previous errors
   document.getElementById('error-name').textContent = '';
   document.getElementById('error-email').textContent = '';
   document.getElementById('error-message').textContent = '';
   const statusEl = document.getElementById('contact-status');
 
-  // simple validation
+  // Simple validation
   let valid = true;
-  if (name.length < 2) { document.getElementById('error-name').textContent = 'Please enter your name.'; valid = false; }
+  if (name.length < 2) { 
+    document.getElementById('error-name').textContent = 'Please enter your name.'; 
+    valid = false; 
+  }
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRe.test(email)) { document.getElementById('error-email').textContent = 'Please enter a valid email.'; valid = false; }
-  if (message.length < 10) { document.getElementById('error-message').textContent = 'Message must be at least 10 characters.'; valid = false; }
+  if (!emailRe.test(email)) { 
+    document.getElementById('error-email').textContent = 'Please enter a valid email.'; 
+    valid = false; 
+  }
+  if (message.length < 10) { 
+    document.getElementById('error-message').textContent = 'Message must be at least 10 characters.'; 
+    valid = false; 
+  }
   if (!valid) return;
 
-  // simple client-side rate limit: one submit per 30 seconds
+  // Rate limiting
   try {
     const last = localStorage.getItem('lastContactSent');
-    if (last && (Date.now() - parseInt(last,10)) < 30000) {
+    if (last && (Date.now() - parseInt(last, 10)) < 30000) {
       statusEl.textContent = 'Please wait a few seconds before sending again.';
+      statusEl.style.color = '#ff6b6b';
       return;
     }
   } catch (err) { /* ignore localStorage errors */ }
@@ -150,29 +160,37 @@ document.getElementById('contact-form').addEventListener('submit', async functio
   const submitBtn = document.getElementById('contact-submit');
   submitBtn.disabled = true;
   submitBtn.textContent = 'Sending...';
-  statusEl.textContent = '';
+  statusEl.textContent = 'Sending your message...';
+  statusEl.style.color = '#00bcd4';
 
   try {
-    const res = await fetch('/.netlify/functions/send-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, message })
+    // Send email using EmailJS
+    // IMPORTANT: Replace 'service_portfolio' and 'template_portfolio' with your actual IDs from EmailJS dashboard
+    await emailjs.send('service_portfolio', 'template_portfolio', {
+      from_name: name,
+      from_email: email,
+      message: message,
+      to_email: 'satyajitmishra00007@gmail.com'
     });
 
-    if (res.ok) {
-      statusEl.style.color = '#7be28b';
-      statusEl.textContent = 'Message sent successfully — thank you!';
-      form.reset();
-      try { localStorage.setItem('lastContactSent', Date.now().toString()); } catch (e) {}
-    } else {
-      const err = await res.json().catch(()=>({}));
-      statusEl.style.color = '#ff6b6b';
-      statusEl.textContent = err && err.error ? `Error: ${err.error}` : 'Failed to send message. Try again later.';
-    }
+    // Success
+    document.getElementById('contact-success').style.display = 'block';
+    statusEl.style.color = '#7be28b';
+    statusEl.textContent = 'Message sent successfully — thank you!';
+    form.reset();
+    
+    try { 
+      localStorage.setItem('lastContactSent', Date.now().toString()); 
+    } catch (e) {}
+
+    // Hide success message after 5 seconds
+    setTimeout(() => {
+      document.getElementById('contact-success').style.display = 'none';
+    }, 5000);
   } catch (err) {
-    console.error('Contact send error', err);
+    console.error('Email send error:', err);
     statusEl.style.color = '#ff6b6b';
-    statusEl.textContent = 'Network error — please try again later.';
+    statusEl.textContent = 'Failed to send message. Please try again.';
   }
 
   submitBtn.disabled = false;
@@ -205,7 +223,7 @@ async function loadVisitorCount() {
 
   // fallback to direct CountAPI (may be blocked by adblockers)
   try {
-    const res2 = await fetch('https://api.countapi.xyz/hit/bhagyabrata/portfolio');
+    const res2 = await fetch('https://api.countapi.xyz/hit/satyajit-portfolio/main');
     if (res2.ok) {
       const d2 = await res2.json();
       if (d2 && typeof d2.value !== 'undefined') { setVal(d2.value); return; }

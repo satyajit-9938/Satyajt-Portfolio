@@ -1,7 +1,7 @@
 exports.handler = async function (event, context) {
   try {
     // Proxy CountAPI server-side to avoid client-side blocking (adblock/CORS)
-    const res = await fetch('https://api.countapi.xyz/hit/bhagyabrata/portfolio');
+    const res = await fetch('https://api.countapi.xyz/hit/satyajit-portfolio/main');
     const data = await res.json();
 
     return {
